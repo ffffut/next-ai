@@ -21,6 +21,12 @@ python server.py
 
 Open <http://127.0.0.1:8080>, paste a text/code training corpus, and train. Use a licensed dataset that you have permission to use. Training can take a while and currently runs as one synchronous job.
 
+## Deploy the browser page
+
+Pushing to `main` automatically deploys the contents of `web/` to GitHub Pages. In repository settings, enable Pages with **GitHub Actions** as the source.
+
+GitHub Pages hosts the static interface only. Training and generation require the Python server, so run `python server.py` for the full app.
+
 ## Use the Go CLI
 
 Start `server.py` in one terminal, then use another:
