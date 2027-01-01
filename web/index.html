@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Next AI</title>
+    <style>
+      :root { color-scheme: dark; font: 16px/1.5 system-ui, sans-serif; background: #10131b; color: #eef1fa; }
+      body { max-width: 860px; margin: 3rem auto; padding: 0 1rem; }
+      h1 { margin-bottom: .2rem; }
+      p, label { color: #b7c0d5; }
+      section { margin: 2rem 0; padding: 1.25rem; border: 1px solid #343b4f; border-radius: 12px; background: #171c28; }
+      textarea, input { width: 100%; box-sizing: border-box; margin: .5rem 0 1rem; padding: .8rem; border: 1px solid #46506a; border-radius: 8px; background: #0e121b; color: inherit; }
+      textarea { min-height: 180px; resize: vertical; }
+      button { padding: .65rem 1rem; border: 0; border-radius: 8px; background: #8d7aff; color: #111; font-weight: 700; cursor: pointer; }
+      button:disabled { opacity: .6; cursor: wait; }
+      pre { white-space: pre-wrap; overflow-wrap: anywhere; min-height: 2rem; }
+      #status { float: right; color: #b7c0d5; }
+    </style>
+  </head>
+  <body>
+    <h1>Next AI <span id="status">Checking model…</span></h1>
+    <p>Train a small text model from scratch, then generate text or code continuations.</p>
+    <section>
+      <h2>Train</h2>
+      <label for="corpus">Your training text (at least 200 characters)</label>
+      <textarea id="corpus" placeholder="Paste text or code that you have permission to use."></textarea>
+      <label for="epochs">Epochs (1–50)</label>
+      <input id="epochs" type="number" min="1" max="50" value="5">
+      <button id="train">Train model</button>
+      <pre id="training-result" aria-live="polite"></pre>
+    </section>
+    <section>
+      <h2>Generate</h2>
+      <label for="prompt">Prompt</label>
+      <textarea id="prompt" placeholder="Enter a starting phrase or code fragment"></textarea>
+      <button id="generate">Generate continuation</button>
+      <pre id="generated" aria-live="polite"></pre>
+    </section>
+    <script>
+      const status = document.querySelector("#status");
+      const setStatus = async () => {
+        try {
+          const response = await fetch("/api/status");
+          const data = await response.json();
+          status.textContent = data.trained ? "Model ready" : "No trained model";
+        } catch {
+          status.textContent = "API unavailable";
+        }
+      };
+      const request = async (path, body) => {
+        const response = await fetch(path, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "Request failed");
+        return result;
+      };
+      document.querySelector("#train").addEventListener("click", async event => {
+        const button = event.currentTarget;
+        const result = document.querySelector("#training-result");
+        button.disabled = true;
+        result.textContent = "Training…";
+        try {
+          const data = await request("/api/train", {
+            text: document.querySelector("#corpus").value,
+            epochs: Number(document.querySelector("#epochs").value),
+          });
+          result.textContent = `Finished on ${data.device}; loss ${data.loss}; ${data.epochs} epochs.`;
+          await setStatus();
+        } catch (error) {
+          result.textContent = error.message;
+        } finally {
+          button.disabled = false;
+        }
+      });
+      document.querySelector("#generate").addEventListener("click", async () => {
+        const result = document.querySelector("#generated");
+        result.textContent = "Generating…";
+        try {
+          const data = await request("/api/generate", { prompt: document.querySelector("#prompt").value });
+          result.textContent = data.text;
+        } catch (error) {
+          result.textContent = error.message;
+        }
+      });
+      setStatus();
+    </script>
+  </body>
+</html>
